@@ -245,6 +245,7 @@ const TASKS=[
   {k:'dstep',g:'eng', n:'데일리 스텝 읽기',  min:10, link:'https://jeonjubulldozer.github.io/hajun-english/daily/'},
   {k:'mbook',g:'eng', n:'수학 문제집 풀기'},
   {k:'phys', g:'body',n:'피지컬 트레이닝',   min:20},
+  {k:'bbag', g:'body',n:'불가리안 백',       rep:200},
   {k:'hang', g:'body',n:'턱걸이 매달리기',   cnt:5},
   {k:'food', n:'밥'},
   {k:'worship',g:'faith',n:'아빠랑 가정예배',song:true},
@@ -284,7 +285,9 @@ const photosOf=(r,s)=>((r.photos||{})[s]||[]);
 const learnOf=(r,s)=>String((r.learn||{})[s]||'');
 const gymDone=(r,s)=>photosOf(r,s).length>0&&learnOf(r,s).trim()!=='';
 const foodDone=r=>FOOD.every(f=>(Number(r[f.k])||0)>=f.goal);
-const taskDone=(t,r)=>t.k==='food'?foodDone(r):(Number(r[t.k])||0)>=(t.min||t.cnt||1);
+// 한 번 누르면 그날 목표만큼 한 것으로 적힌다: min 분, rep 회
+const goal=t=>t.min||t.rep||t.cnt||1,amt=t=>t.min?t.min+'분':t.rep?t.rep+'회':'';
+const taskDone=(t,r)=>t.k==='food'?foodDone(r):(Number(r[t.k])||0)>=goal(t);
 const gyms=r=>SPORTS.filter(s=>places(r).includes(s.n));
 function score(r){const g=gyms(r);return{total:TASKS.length+g.length,done:TASKS.filter(t=>taskDone(t,r)).length+g.filter(s=>gymDone(r,s.n)).length}}
 const pct=r=>{const s=score(r);return Math.round(s.done/s.total*100)};
@@ -292,7 +295,7 @@ function nextStep(r){
   for(const s of gyms(r)){if(!photosOf(r,s.n).length)return `다음은 ${s.n} 사진 넣기`;if(!learnOf(r,s.n).trim())return `다음은 ${s.n}에서 배운 것 말하기`}
   const t=TASKS.find(t=>!taskDone(t,r));if(!t)return '오늘 할 일 다 했어!';
   if(t.k==='food')return '다음은 '+FOOD.filter(f=>(Number(r[f.k])||0)<f.goal).map(f=>f.n).join(', ')+' 먹기';
-  return t.min?`다음은 ${t.n} ${t.min}분`:!t.cnt?`다음은 ${t.n}`:`다음은 ${t.n} ${t.cnt-(Number(r[t.k])||0)}번`}
+  return !t.cnt?`다음은 ${t.n} ${amt(t)}`.trim():`다음은 ${t.n} ${t.cnt-(Number(r[t.k])||0)}번`}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
 const force=()=>{if(typing())document.activeElement.blur();render()};
 function change(field,fn){const key=dk(cur),a=score(rec(key));put(key,field,fn);const b=score(rec(key));force();
@@ -440,8 +443,8 @@ function renderDay(){
   const hy=HYMNS[cur.getDay()];
   ['eng','body','faith'].forEach(g=>{const box=$('g-'+g);box.innerHTML='';TASKS.filter(t=>t.g===g).forEach(t=>{
     const el=document.createElement('div'),d=taskDone(t,r),v=Number(r[t.k])||0;el.className='it'+(d?' done':'');
-    if(!t.cnt){el.innerHTML=`<button class="hit" aria-pressed="${d}" aria-label="${t.n}${t.min?` ${t.min}분`:''} 했어"></button><div class="n">${t.n}${t.min?`<small>${t.min}분</small>`:t.song?`<small>${hy.n} ${hy.no}장</small>`:''}</div>${t.song?'<button class="open play">찬송 듣기</button>':''}${t.link?`<a class="open" href="${t.link}" target="_blank" rel="noopener">열기</a>`:''}<span class="ck">${CHECK}</span>`;
-      el.querySelector('.hit').onclick=()=>change(t.k,n=>{n[t.k]=d?0:(t.min||1)});if(t.song)el.querySelector('.play').onclick=()=>playHymn(cur.getDay())}
+    if(!t.cnt){el.innerHTML=`<button class="hit" aria-pressed="${d}" aria-label="${`${t.n} ${amt(t)}`.trim()} 했어"></button><div class="n">${t.n}${amt(t)?`<small>${amt(t)}</small>`:t.song?`<small>${hy.n} ${hy.no}장</small>`:''}</div>${t.song?'<button class="open play">찬송 듣기</button>':''}${t.link?`<a class="open" href="${t.link}" target="_blank" rel="noopener">열기</a>`:''}<span class="ck">${CHECK}</span>`;
+      el.querySelector('.hit').onclick=()=>change(t.k,n=>{n[t.k]=d?0:goal(t)});if(t.song)el.querySelector('.play').onclick=()=>playHymn(cur.getDay())}
     else{el.innerHTML=`<div class="n">${t.n}<small>${t.cnt}번</small></div><div class="pips">${Array.from({length:t.cnt},(_,i)=>`<button class="${i<v?'on':''}" aria-label="${i+1}번" aria-pressed="${i<v}"><i></i></button>`).join('')}</div>`;
       el.querySelectorAll('.pips button').forEach((b,i)=>b.onclick=()=>change(t.k,n=>{n[t.k]=v===i+1?i:i+1}))}
     box.appendChild(el)})});
@@ -459,7 +462,7 @@ async function renderRec(){
   const others=[...new Set(keys.flatMap(k=>places(rec(k))))].filter(p=>!SPORTS.some(s=>s.n===p));
   $('sum').innerHTML=[...SPORTS.map(s=>[s.n,s.n==='유도'?'#6FA9FF':'#FF7A7E']),...others.map(o=>[o,'#9AA3B5'])].map(([n,c])=>`<div style="--c:${c}"><b>${cnt(n)}</b>번 ${esc(n)}</div>`).join('');
   const dd=t=>keys.filter(k=>taskDone(t,rec(k))).length,T=k=>TASKS.find(t=>t.k===k);
-  $('tot').innerHTML=[['피클 영어회화',dd(T('tel'))+'일'],['데일리 스텝 읽기',dd(T('dstep'))+'일'],['수학 문제집 풀기',dd(T('mbook'))+'일'],['피지컬 트레이닝',dd(T('phys'))+'일'],['턱걸이 매달리기',keys.reduce((a,k)=>a+(Number(rec(k).hang)||0),0)+'번'],['밥 다 먹은 날',dd(T('food'))+'일'],['아빠랑 가정예배',dd(T('worship'))+'일']].map(([a,b])=>`<p>${a}<b>${b}</b></p>`).join('');
+  $('tot').innerHTML=[['피클 영어회화',dd(T('tel'))+'일'],['데일리 스텝 읽기',dd(T('dstep'))+'일'],['수학 문제집 풀기',dd(T('mbook'))+'일'],['피지컬 트레이닝',dd(T('phys'))+'일'],['불가리안 백',keys.reduce((a,k)=>a+(Number(rec(k).bbag)||0),0).toLocaleString()+'회'],['턱걸이 매달리기',keys.reduce((a,k)=>a+(Number(rec(k).hang)||0),0)+'번'],['밥 다 먹은 날',dd(T('food'))+'일'],['아빠랑 가정예배',dd(T('worship'))+'일']].map(([a,b])=>`<p>${a}<b>${b}</b></p>`).join('');
   const g=$('calGrid');g.innerHTML='';for(let i=0;i<new Date(y,m,1).getDay();i++)g.appendChild(document.createElement('span'));
   const cells=keys.map((k,i)=>{const b=document.createElement('button'),r=rec(k);b.textContent=i+1;b.style.setProperty('--f',pct(r)+'%');if(k===dk(cur))b.classList.add('sel');if(Array.isArray(r.comp)&&r.comp.length)b.insertAdjacentHTML('beforeend','<small>🏆</small>');
     b.setAttribute('aria-label',`${md(k)}${places(r).length?' '+places(r).join(', '):''}`);b.disabled=k>tk;b.onclick=()=>goTop(new Date(y,m,i+1));g.appendChild(b);return b});
