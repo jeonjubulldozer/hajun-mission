@@ -32,12 +32,14 @@ html{font-size:16px;color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere;padding-top:env(safe-area-inset-top,0px)}
 button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
-.wrap{max-width:35rem;margin:0 auto;padding:.875rem 1rem calc(6.5rem + var(--safeb))}
+.wrap{max-width:35rem;margin:0 auto;padding:.875rem 1rem calc(2.5rem + var(--safeb))}
 [hidden]{display:none!important}
 
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:.75rem;margin:.375rem .125rem .875rem}
 .top h1{font-size:2rem;font-weight:800;letter-spacing:-.03em;line-height:1}
 .top p{color:var(--mute);font-size:.9375rem;margin-top:.45rem}
+.mh{align-items:center;margin:2.25rem .125rem .75rem}
+.mh h2{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin:0}
 .nav{display:flex;gap:.375rem;flex:none}
 .nav button{min-width:2.75rem;height:2.75rem;border-radius:.8rem;background:var(--panel);font-size:1.15rem;font-weight:600}
 .nav .t{font-size:.9375rem;padding:0 .8rem}
@@ -157,11 +159,7 @@ textarea::placeholder{color:var(--mute)}
 .relink .alt{display:none;width:100%;margin-top:.5rem;background:var(--panel2)}
 .relink .msg{font-size:.9375rem;margin-top:.5rem;color:var(--hot2)}.relink .msg:empty{display:none}
 
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding-bottom:var(--safeb);z-index:20}
-.tabs div{max-width:35rem;margin:0 auto;display:grid;grid-template-columns:1fr 1fr}
-.tabs button{height:3.75rem;font-size:1.0625rem;font-weight:700;color:var(--mute);border-top:3px solid transparent}
-.tabs [aria-selected=true]{color:var(--ink);border-color:var(--hot)}
-.toast{position:fixed;left:50%;bottom:calc(5rem + var(--safeb));transform:translate(-50%,1rem);background:var(--ink);color:#12161F;padding:.8rem 1.2rem;border-radius:1rem;font-weight:700;max-width:calc(100vw - 2rem);width:max-content;text-align:center;opacity:0;transition:.2s;pointer-events:none;z-index:70}
+.toast{position:fixed;left:50%;bottom:calc(1.5rem + var(--safeb));transform:translate(-50%,1rem);background:var(--ink);color:#12161F;padding:.8rem 1.2rem;border-radius:1rem;font-weight:700;max-width:calc(100vw - 2rem);width:max-content;text-align:center;opacity:0;transition:.2s;pointer-events:none;z-index:70}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .viewer{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 var(--safeb)}
 .viewer.open{display:flex}
@@ -197,7 +195,7 @@ textarea::placeholder{color:var(--mute)}
     <div class="msg" id="rlmsg"></div>
   </section>
 
-  <main id="pDay">
+  <main>
     <header class="top">
       <div><h1 id="dTitle">오늘</h1><p id="dSub"></p></div>
       <div class="nav"><button id="pd" aria-label="전날">‹</button><button id="td" class="t">오늘</button><button id="nd" aria-label="다음날">›</button></div>
@@ -216,11 +214,9 @@ textarea::placeholder{color:var(--mute)}
     <div class="list" id="g-body"></div>
     <div class="food" id="food"></div>
     <div class="list" id="g-faith"></div>
-  </main>
 
-  <main id="pRec" hidden>
-    <header class="top">
-      <div><h1 id="mTitle"></h1><p id="mSub"></p></div>
+    <header class="top mh">
+      <h2 id="mTitle"></h2>
       <div class="nav"><button id="pm" aria-label="지난달">‹</button><button id="nm" aria-label="다음 달">›</button></div>
     </header>
     <div class="sum" id="sum"></div>
@@ -235,7 +231,6 @@ textarea::placeholder{color:var(--mute)}
   </main>
 </div>
 <section class="hymn" id="hymn" role="dialog" aria-label="가정예배 찬송"><div><div class="ht"><b id="hTitle"></b><button id="hClose">닫기</button></div><div id="hFrame"></div><a id="hOut" target="_blank" rel="noopener">안 나오면 유튜브에서 열기</a><div id="hList"></div></div></section>
-<nav class="tabs"><div role="tablist"><button id="tabDay" role="tab" aria-selected="true">오늘</button><button id="tabRec" role="tab" aria-selected="false">기록</button></div></nav>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="pfile" accept="image/*" multiple hidden>
 <input type="file" id="prfile" accept="image/*" hidden>
@@ -276,7 +271,7 @@ const isDate=k=>/^\d{4}-\d{2}-\d{2}$/.test(k);
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const md=k=>`${+k.slice(5,7)}월 ${+k.slice(8)}일`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let cur=today(),mon=new Date(cur.getFullYear(),cur.getMonth(),1),tab='day';
+let cur=today(),mon=new Date(cur.getFullYear(),cur.getMonth(),1);
 const rec=k=>data[k]||{};
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 // 항목마다 고친 시각(ft)을 같이 적어 둔다 → 폰과 아이패드에서 같은 날을 따로 눌러도 서로 안 지워짐
@@ -455,11 +450,11 @@ function renderDay(){
     b.onclick=()=>change(f.k,n=>{n[f.k]=v>=f.goal?0:v+1});F.appendChild(b)});
 }
 
-/* ===== 기록 화면 ===== */
+/* ===== 기록 (오늘 아래에 이어서) ===== */
 let recTok=0;
 async function renderRec(){
   const tok=++recTok,y=mon.getFullYear(),m=mon.getMonth(),days=new Date(y,m+1,0).getDate(),tk=dk(today()),keys=[];for(let d=1;d<=days;d++)keys.push(`${y}-${pad(m+1)}-${pad(d)}`);
-  $('mTitle').textContent=`${m+1}월`;$('mSub').textContent=`${y}년`;$('nm').disabled=keys[days-1]>=tk;
+  $('mTitle').textContent=`${y===today().getFullYear()?'':y+'년 '}${m+1}월 기록`;$('nm').disabled=keys[days-1]>=tk;
   const cnt=n=>keys.filter(k=>places(rec(k)).includes(n)).length;
   const others=[...new Set(keys.flatMap(k=>places(rec(k))))].filter(p=>!SPORTS.some(s=>s.n===p));
   $('sum').innerHTML=[...SPORTS.map(s=>[s.n,s.n==='유도'?'#6FA9FF':'#FF7A7E']),...others.map(o=>[o,'#9AA3B5'])].map(([n,c])=>`<div style="--c:${c}"><b>${cnt(n)}</b>번 ${esc(n)}</div>`).join('');
@@ -467,9 +462,9 @@ async function renderRec(){
   $('tot').innerHTML=[['피클 영어회화',dd(T('tel'))+'일'],['데일리 스텝 읽기',dd(T('dstep'))+'일'],['수학 문제집 풀기',dd(T('mbook'))+'일'],['피지컬 트레이닝',dd(T('phys'))+'일'],['턱걸이 매달리기',keys.reduce((a,k)=>a+(Number(rec(k).hang)||0),0)+'번'],['밥 다 먹은 날',dd(T('food'))+'일'],['아빠랑 가정예배',dd(T('worship'))+'일']].map(([a,b])=>`<p>${a}<b>${b}</b></p>`).join('');
   const g=$('calGrid');g.innerHTML='';for(let i=0;i<new Date(y,m,1).getDay();i++)g.appendChild(document.createElement('span'));
   const cells=keys.map((k,i)=>{const b=document.createElement('button'),r=rec(k);b.textContent=i+1;b.style.setProperty('--f',pct(r)+'%');if(k===dk(cur))b.classList.add('sel');if(Array.isArray(r.comp)&&r.comp.length)b.insertAdjacentHTML('beforeend','<small>🏆</small>');
-    b.setAttribute('aria-label',`${md(k)}${places(r).length?' '+places(r).join(', '):''}`);b.disabled=k>tk;b.onclick=()=>{setTab('day');go(new Date(y,m,i+1))};g.appendChild(b);return b});
+    b.setAttribute('aria-label',`${md(k)}${places(r).length?' '+places(r).join(', '):''}`);b.disabled=k>tk;b.onclick=()=>goTop(new Date(y,m,i+1));g.appendChild(b);return b});
   const N=$('notes');N.innerHTML='';const jobs=[];
-  [...keys].reverse().forEach(k=>{const r=rec(k),add=(t,c,txt,ids)=>{const b=document.createElement('button');b.innerHTML=`<div><b style="--c:${c}">${md(k)} ${esc(t)}</b><span>${esc(txt)}</span></div>`;b.onclick=()=>{setTab('day');go(new Date(k+'T00:00:00'))};N.appendChild(b);jobs.push([b,ids])};
+  [...keys].reverse().forEach(k=>{const r=rec(k),add=(t,c,txt,ids)=>{const b=document.createElement('button');b.innerHTML=`<div><b style="--c:${c}">${md(k)} ${esc(t)}</b><span>${esc(txt)}</span></div>`;b.onclick=()=>goTop(new Date(k+'T00:00:00'));N.appendChild(b);jobs.push([b,ids])};
     SPORTS.forEach(s=>{const t=learnOf(r,s.n).trim();if(t)add(s.n,s.c==='#E5484D'?'#FF7A7E':'#6FA9FF',t,photosOf(r,s.n))});
     if(Array.isArray(r.comp)&&r.comp.length&&r.compNote)add(r.comp.join(', ')+' 대회','#FFB02E',r.compNote,photosOf(r,'대회'))});
   if(!N.children.length)N.innerHTML='<p class="none">체육관에 다녀와서 배운 것을 말로 적으면 여기에 모여요.</p>';
@@ -480,13 +475,12 @@ async function renderRec(){
 /* ===== 이동 ===== */
 // 글을 쓰거나 말하는 중에는 화면을 다시 그리지 않는다
 const typing=()=>document.activeElement&&document.activeElement.tagName==='TEXTAREA';
-function render(){if(typing())return;if(tab==='day')renderDay();else renderRec()}
-function setTab(t){if(mic)micEnd(mic);if(document.activeElement)document.activeElement.blur();tab=t;$('pDay').hidden=t!=='day';$('pRec').hidden=t==='day';$('tabDay').setAttribute('aria-selected',t==='day');$('tabRec').setAttribute('aria-selected',t!=='day');if(t!=='day')mon=new Date(cur.getFullYear(),cur.getMonth(),1);window.scrollTo(0,0);render()}
-function go(d){if(mic)micEnd(mic);micTip='';if(document.activeElement)document.activeElement.blur();cur=new Date(d);cur.setHours(0,0,0,0);$('toast').classList.remove('show');render()}
+function render(){if(typing())return;renderDay();renderRec()}
+function go(d){if(mic)micEnd(mic);micTip='';if(document.activeElement)document.activeElement.blur();cur=new Date(d);cur.setHours(0,0,0,0);mon=new Date(cur.getFullYear(),cur.getMonth(),1);$('toast').classList.remove('show');render()}
+function goTop(d){go(d);window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 const step=n=>{const d=new Date(cur);d.setDate(d.getDate()+n);if(dk(d)<=dk(today()))go(d)};
 $('pd').onclick=()=>step(-1);$('nd').onclick=()=>step(1);$('td').onclick=()=>go(today());
 $('pm').onclick=()=>{mon=new Date(mon.getFullYear(),mon.getMonth()-1,1);renderRec()};$('nm').onclick=()=>{mon=new Date(mon.getFullYear(),mon.getMonth()+1,1);renderRec()};
-$('tabDay').onclick=()=>setTab('day');$('tabRec').onclick=()=>setTab('rec');
 
 /* ===== 클라우드 (아빠 운동 앱과 같은 구글 스크립트, 하준 기록은 h: 로 구분) ===== */
 const CLOUD_URL='https://script.google.com/macros/s/AKfycbyPjFmpmh7CP-ObjrZ3FJrpfWYljtQZoaufWq6SL96quXORq5g_zlcneWddW8ADtr5F/exec';
