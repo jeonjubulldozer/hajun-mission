@@ -106,8 +106,8 @@ textarea::placeholder{color:var(--mute)}
 .pips button{width:2.3rem;height:2.75rem;display:grid;place-items:center}
 .pips i{width:2rem;height:2rem;border-radius:50%;box-shadow:inset 0 0 0 3px #4A566B;transition:background .15s}
 .pips .on i{background:var(--hot);box-shadow:none}
-.food{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.9rem}
-.food button{background:var(--panel);border-radius:1.1rem;padding:.5rem .25rem .6rem;text-align:center;font-weight:700;font-size:1rem}
+.food{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.9rem}
+.food button{background:var(--panel);border-radius:1.1rem;min-height:3.9rem;padding:.4rem .5rem;display:flex;align-items:center;justify-content:center;gap:.6rem;text-align:left;line-height:1.3;font-weight:700;font-size:1.0625rem}
 .food button span{display:block;font-size:1.9rem;line-height:1.25;filter:grayscale(.75);opacity:.6;transition:.15s}
 .food button small{display:block;color:var(--mute);font-weight:500;font-size:.875rem;margin-top:.1rem}
 .food button.some span,.food button.on span{filter:none;opacity:1}
@@ -169,6 +169,19 @@ textarea::placeholder{color:var(--mute)}
 .viewer div{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.75rem 1rem}
 .viewer span{flex:1}
 .viewer button{padding:.7rem 1rem;border-radius:.75rem;background:var(--panel2);font-weight:600}
+.hymn{position:fixed;inset:0;background:var(--bg);z-index:55;display:none;overflow-y:auto;padding:env(safe-area-inset-top,0px) 0 calc(1rem + var(--safeb))}
+.hymn.open{display:block}
+.hymn>div{max-width:44rem;margin:0 auto;padding:.9rem 1rem}
+.hymn .ht{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:.8rem}
+.hymn .ht b{font-size:1.3rem;line-height:1.3}
+.hymn .ht button{padding:.75rem 1.1rem;border-radius:.8rem;background:var(--panel2);font-weight:700;flex:none}
+#hFrame{aspect-ratio:16/9;background:#000;border-radius:1rem;overflow:hidden}
+#hFrame iframe{width:100%;height:100%;border:0;display:block}
+.hymn a{display:inline-block;color:var(--mute);font-size:.9375rem;padding:.8rem .25rem;text-decoration:underline;text-underline-offset:3px}
+#hList{display:grid;gap:.4rem}
+#hList button{display:flex;justify-content:space-between;align-items:center;gap:.75rem;text-align:left;background:var(--panel);border-radius:.9rem;padding:.8rem 1rem;font-size:1.0625rem;font-weight:600}
+#hList small{color:var(--mute);font-size:.9375rem;font-weight:500;flex:none}
+#hList [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--hot)}
 @media (min-width:700px){html{font-size:19px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -202,6 +215,7 @@ textarea::placeholder{color:var(--mute)}
     <div class="list" id="g-eng"></div>
     <div class="list" id="g-body"></div>
     <div class="food" id="food"></div>
+    <div class="list" id="g-faith"></div>
   </main>
 
   <main id="pRec" hidden>
@@ -220,6 +234,7 @@ textarea::placeholder{color:var(--mute)}
         <button id="bexport">백업 파일 만들기</button> <button id="bimport">백업 파일 불러오기</button></div></section>
   </main>
 </div>
+<section class="hymn" id="hymn" role="dialog" aria-label="가정예배 찬송"><div><div class="ht"><b id="hTitle"></b><button id="hClose">닫기</button></div><div id="hFrame"></div><a id="hOut" target="_blank" rel="noopener">안 나오면 유튜브에서 열기</a><div id="hList"></div></div></section>
 <nav class="tabs"><div role="tablist"><button id="tabDay" role="tab" aria-selected="true">오늘</button><button id="tabRec" role="tab" aria-selected="false">기록</button></div></nav>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="pfile" accept="image/*" multiple hidden>
@@ -233,11 +248,23 @@ const SPORTS=[{n:'유도',e:'🥋',c:'#3D8BFF'},{n:'레슬링',e:'🤼',c:'#E548
 const TASKS=[
   {k:'tel',  g:'eng', n:'피클 영어회화',     min:30},
   {k:'dstep',g:'eng', n:'데일리 스텝 읽기',  min:10, link:'https://jeonjubulldozer.github.io/hajun-english/daily/'},
+  {k:'mbook',g:'eng', n:'수학 문제집 풀기'},
   {k:'phys', g:'body',n:'피지컬 트레이닝',   min:20},
   {k:'hang', g:'body',n:'턱걸이 매달리기',   cnt:5},
   {k:'food', n:'밥'},
+  {k:'worship',g:'faith',n:'아빠랑 가정예배',song:true},
 ];
-const FOOD=[{k:'egg',n:'계란',e:'🥚',goal:2},{k:'avocado',n:'아보카도',e:'🥑',goal:1},{k:'paprika',n:'파프리카',e:'🫑',goal:1}];
+// 가정예배 찬송: 일요일부터 토요일까지 하루 한 곡 (새찬송가 장 번호, 유튜브 '비컴퍼니' 영상)
+const HYMNS=[
+  {n:'예수 사랑하심은',no:563,v:'3XQ8NlJOBr4'},
+  {n:'참 아름다워라',no:478,v:'XMFR-8-EMjY'},
+  {n:'사철에 봄바람 불어잇고',no:559,v:'SNHitOQS0mI'},
+  {n:'내 영혼이 은총 입어',no:438,v:'jLuhZ5o_yUM'},
+  {n:'나 같은 죄인 살리신',no:305,v:'SfUoRQy-LH4'},
+  {n:'주 하나님 지으신 모든 세계',no:79,v:'IhJHSXc3iDg'},
+  {n:'지금까지 지내 온 것',no:301,v:'YHIpJDIjEOU'},
+];
+const FOOD=[{k:'egg',n:'계란',e:'🥚',goal:2},{k:'paprika',n:'파프리카',e:'🫑',goal:1}];
 
 /* ===== 저장 (예전 앱과 같은 자리에 이어서 저장) ===== */
 const $=id=>document.getElementById(id);
@@ -262,7 +289,7 @@ const photosOf=(r,s)=>((r.photos||{})[s]||[]);
 const learnOf=(r,s)=>String((r.learn||{})[s]||'');
 const gymDone=(r,s)=>photosOf(r,s).length>0&&learnOf(r,s).trim()!=='';
 const foodDone=r=>FOOD.every(f=>(Number(r[f.k])||0)>=f.goal);
-const taskDone=(t,r)=>t.k==='food'?foodDone(r):(Number(r[t.k])||0)>=(t.min||t.cnt);
+const taskDone=(t,r)=>t.k==='food'?foodDone(r):(Number(r[t.k])||0)>=(t.min||t.cnt||1);
 const gyms=r=>SPORTS.filter(s=>places(r).includes(s.n));
 function score(r){const g=gyms(r);return{total:TASKS.length+g.length,done:TASKS.filter(t=>taskDone(t,r)).length+g.filter(s=>gymDone(r,s.n)).length}}
 const pct=r=>{const s=score(r);return Math.round(s.done/s.total*100)};
@@ -270,7 +297,7 @@ function nextStep(r){
   for(const s of gyms(r)){if(!photosOf(r,s.n).length)return `다음은 ${s.n} 사진 넣기`;if(!learnOf(r,s.n).trim())return `다음은 ${s.n}에서 배운 것 말하기`}
   const t=TASKS.find(t=>!taskDone(t,r));if(!t)return '오늘 할 일 다 했어!';
   if(t.k==='food')return '다음은 '+FOOD.filter(f=>(Number(r[f.k])||0)<f.goal).map(f=>f.n).join(', ')+' 먹기';
-  return t.min?`다음은 ${t.n} ${t.min}분`:`다음은 ${t.n} ${t.cnt-(Number(r[t.k])||0)}번`}
+  return t.min?`다음은 ${t.n} ${t.min}분`:!t.cnt?`다음은 ${t.n}`:`다음은 ${t.n} ${t.cnt-(Number(r[t.k])||0)}번`}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
 const force=()=>{if(typing())document.activeElement.blur();render()};
 function change(field,fn){const key=dk(cur),a=score(rec(key));put(key,field,fn);const b=score(rec(key));force();
@@ -361,6 +388,14 @@ function micStart(s){
   force();run();
 }
 
+/* ===== 찬송 ===== */
+function playHymn(i){const h=HYMNS[i],box=$('hymn');if(mic)micEnd(mic);box.classList.add('open');$('hTitle').textContent=`${h.n} ${h.no}장`;
+  $('hFrame').innerHTML=`<iframe src="https://www.youtube.com/embed/${h.v}?autoplay=1&playsinline=1&rel=0&hl=ko" title="${h.n}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('hOut').href='https://www.youtube.com/watch?v='+h.v;
+  $('hList').innerHTML=HYMNS.map((x,j)=>`<button data-i="${j}" aria-pressed="${j===i}">${x.n}<small>${x.no}장</small></button>`).join('');
+  $('hList').querySelectorAll('button').forEach(b=>b.onclick=()=>playHymn(+b.dataset.i))}
+$('hClose').onclick=()=>{$('hymn').classList.remove('open');$('hFrame').innerHTML=''};
+
 /* ===== 오늘 화면 ===== */
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
 const WD=['일','월','화','수','목','금','토'];
@@ -407,15 +442,16 @@ function renderDay(){
     b.onclick=()=>{if(on&&(photosOf(r,s.n).length||learnOf(r,s.n).trim())&&!confirm(`${s.n}에 안 간 걸로 바꿀까요? 사진과 적은 것은 남아 있어요.`))return;
       if(on&&mic&&mic.s===s.n)micEnd(mic);change('places',n=>{const p=places(n);n.places=on?p.filter(x=>x!==s.n):[...p,s.n]})};G.appendChild(b)});
   const L=$('logs');L.innerHTML='';gyms(r).forEach(s=>L.appendChild(logCard(s,r,key)));oldCards(r,key).forEach(e=>L.appendChild(e));L.querySelectorAll('textarea').forEach(grow);
-  ['eng','body'].forEach(g=>{const box=$('g-'+g);box.innerHTML='';TASKS.filter(t=>t.g===g).forEach(t=>{
+  const hy=HYMNS[cur.getDay()];
+  ['eng','body','faith'].forEach(g=>{const box=$('g-'+g);box.innerHTML='';TASKS.filter(t=>t.g===g).forEach(t=>{
     const el=document.createElement('div'),d=taskDone(t,r),v=Number(r[t.k])||0;el.className='it'+(d?' done':'');
-    if(t.min){el.innerHTML=`<button class="hit" aria-pressed="${d}" aria-label="${t.n} ${t.min}분 했어"></button><div class="n">${t.n}<small>${t.min}분</small></div>${t.link?`<a class="open" href="${t.link}" target="_blank" rel="noopener">열기</a>`:''}<span class="ck">${CHECK}</span>`;
-      el.querySelector('.hit').onclick=()=>change(t.k,n=>{n[t.k]=d?0:t.min})}
+    if(!t.cnt){el.innerHTML=`<button class="hit" aria-pressed="${d}" aria-label="${t.n}${t.min?` ${t.min}분`:''} 했어"></button><div class="n">${t.n}${t.min?`<small>${t.min}분</small>`:t.song?`<small>${hy.n} ${hy.no}장</small>`:''}</div>${t.song?'<button class="open play">찬송 듣기</button>':''}${t.link?`<a class="open" href="${t.link}" target="_blank" rel="noopener">열기</a>`:''}<span class="ck">${CHECK}</span>`;
+      el.querySelector('.hit').onclick=()=>change(t.k,n=>{n[t.k]=d?0:(t.min||1)});if(t.song)el.querySelector('.play').onclick=()=>playHymn(cur.getDay())}
     else{el.innerHTML=`<div class="n">${t.n}<small>${t.cnt}번</small></div><div class="pips">${Array.from({length:t.cnt},(_,i)=>`<button class="${i<v?'on':''}" aria-label="${i+1}번" aria-pressed="${i<v}"><i></i></button>`).join('')}</div>`;
       el.querySelectorAll('.pips button').forEach((b,i)=>b.onclick=()=>change(t.k,n=>{n[t.k]=v===i+1?i:i+1}))}
     box.appendChild(el)})});
   const F=$('food');F.innerHTML='';FOOD.forEach(f=>{const v=Math.min(f.goal,Number(r[f.k])||0),b=document.createElement('button');b.className=v>=f.goal?'on':v?'some':'';b.setAttribute('aria-label',`${f.n} ${v}/${f.goal}`);
-    b.innerHTML=`<span>${f.goal>1?f.e.repeat(f.goal):f.e}</span>${f.n}<small>${f.goal>1?`${v}/${f.goal}개`:v?'먹었어':'아직'}</small>`;
+    b.innerHTML=`<span>${f.goal>1?f.e.repeat(f.goal):f.e}</span><div>${f.n}<small>${f.goal>1?`${v}/${f.goal}개`:v?'먹었어':'아직'}</small></div>`;
     b.onclick=()=>change(f.k,n=>{n[f.k]=v>=f.goal?0:v+1});F.appendChild(b)});
 }
 
@@ -428,7 +464,7 @@ async function renderRec(){
   const others=[...new Set(keys.flatMap(k=>places(rec(k))))].filter(p=>!SPORTS.some(s=>s.n===p));
   $('sum').innerHTML=[...SPORTS.map(s=>[s.n,s.n==='유도'?'#6FA9FF':'#FF7A7E']),...others.map(o=>[o,'#9AA3B5'])].map(([n,c])=>`<div style="--c:${c}"><b>${cnt(n)}</b>번 ${esc(n)}</div>`).join('');
   const dd=t=>keys.filter(k=>taskDone(t,rec(k))).length,T=k=>TASKS.find(t=>t.k===k);
-  $('tot').innerHTML=[['피클 영어회화',dd(T('tel'))+'일'],['데일리 스텝 읽기',dd(T('dstep'))+'일'],['피지컬 트레이닝',dd(T('phys'))+'일'],['턱걸이 매달리기',keys.reduce((a,k)=>a+(Number(rec(k).hang)||0),0)+'번'],['밥 다 먹은 날',dd(T('food'))+'일']].map(([a,b])=>`<p>${a}<b>${b}</b></p>`).join('');
+  $('tot').innerHTML=[['피클 영어회화',dd(T('tel'))+'일'],['데일리 스텝 읽기',dd(T('dstep'))+'일'],['수학 문제집 풀기',dd(T('mbook'))+'일'],['피지컬 트레이닝',dd(T('phys'))+'일'],['턱걸이 매달리기',keys.reduce((a,k)=>a+(Number(rec(k).hang)||0),0)+'번'],['밥 다 먹은 날',dd(T('food'))+'일'],['아빠랑 가정예배',dd(T('worship'))+'일']].map(([a,b])=>`<p>${a}<b>${b}</b></p>`).join('');
   const g=$('calGrid');g.innerHTML='';for(let i=0;i<new Date(y,m,1).getDay();i++)g.appendChild(document.createElement('span'));
   const cells=keys.map((k,i)=>{const b=document.createElement('button'),r=rec(k);b.textContent=i+1;b.style.setProperty('--f',pct(r)+'%');if(k===dk(cur))b.classList.add('sel');if(Array.isArray(r.comp)&&r.comp.length)b.insertAdjacentHTML('beforeend','<small>🏆</small>');
     b.setAttribute('aria-label',`${md(k)}${places(r).length?' '+places(r).join(', '):''}`);b.disabled=k>tk;b.onclick=()=>{setTab('day');go(new Date(y,m,i+1))};g.appendChild(b);return b});
